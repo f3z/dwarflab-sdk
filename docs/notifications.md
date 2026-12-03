@@ -29,7 +29,7 @@ const off = dwarf.onResponse(Command.CAMERA_TELE_GET_ALL_PARAMS, (packet, decode
 
 ## Notification Events
 
-All 38 notification event types are listed below with their command IDs.
+All 42 notification event types are listed below with their command IDs.
 
 ### Device Status
 
@@ -77,10 +77,31 @@ All 38 notification event types are listed below with their command IDs.
 
 | Event Name | Command | Description |
 |------------|---------|-------------|
-| `trackResult` | `NOTIFY_TRACK_RESULT` (15225) | Object tracking result |
+| `trackResult` | `NOTIFY_TRACK_RESULT` (15225) | Object tracking result (`TrackResult`) |
+| `sentryModeTrackResult` | `NOTIFY_SENTRY_MODE_TRACK_RESULT` (15232) | Sentry-mode tracking result (`TrackResult`) |
+| `wideTrackResult` | `NOTIFY_WIDE_TRACK_RESULT` (15252) | Wide-camera tracking result (`TrackResult`) |
+| `multiTrackResult` | `NOTIFY_MULTI_TRACK_RESULT` (15238) | Multi-object tracking results (`MultiTrackResult`) |
+| `wideMultiTrackResult` | `NOTIFY_WIDE_MULTI_TRACK_RESULT` (15251) | Wide-camera multi-object tracking results (`MultiTrackResult`) |
 | `normalTrackState` | `NOTIFY_NORMAL_TRACK_STATE` (15284) | Normal tracking state |
 | `sentryModeState` | `NOTIFY_SENTRY_MODE_STATE` (15231) | Sentry mode state |
 | `sentryMotorState` | `NOTIFY_SENTRY_MOTOR_STATE` (15289) | Sentry motor movement state |
+
+#### Tracking result payloads
+
+Single-target events (`trackResult`, `sentryModeTrackResult`, `wideTrackResult`)
+decode to a `TrackResult`, a bounding box in preview pixels plus the object id:
+
+```typescript
+{ x: number, y: number, w: number, h: number, id: number }
+```
+
+Multi-object events (`multiTrackResult`, `wideMultiTrackResult`) decode to a
+`MultiTrackResult`, a list of `TrackResult`. Use an `id` from this list with
+`tracking.trackOne(id)` / `tracking.wideTrackOne(id)`:
+
+```typescript
+{ results: { x: number, y: number, w: number, h: number, id: number }[] }
+```
 
 ### Focus & Panorama
 

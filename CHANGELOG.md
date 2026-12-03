@@ -16,11 +16,18 @@ together.
   remove request/response protobuf codecs for command IDs outside the built-in
   map, plus the exported `ProtoType` type. `encodePayload`, `decodeResponse`,
   `getRequestType` and `getResponseType` now accept any numeric command ID.
+- Decoders and typed notification events for the tracking results:
+  `sentryModeTrackResult` (15232), `multiTrackResult` (15238),
+  `wideMultiTrackResult` (15251) and `wideTrackResult` (15252). The existing
+  `trackResult` (15225) event is now decoded too. Single-target events decode to
+  `{ x, y, w, h, id }`, multi-object events to `{ results: [...] }`.
+
 ### Changed
 
 - **Breaking:** `tracking.startTrack(x, y)` is now
   `startTrack(x, y, w, h, camId)` and sends the full `ReqStartTrack` request
   (bounding box and camera id) instead of dropping `w`, `h` and `cam_id`.
+
 ### Fixed
 
 - **Breaking:** `tracking.trackOne(x, y)` and `tracking.wideTrackOne(x, y)` are

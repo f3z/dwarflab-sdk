@@ -68,7 +68,7 @@ await dwarf.astro.startLiveStacking();
 - **Typed protobuf protocol** with request/response encoding and decoding
 - **WebSocket transport** with automatic reconnection and request/response correlation
 - **HTTP REST API** for device info, album browsing, and firmware config
-- **38 typed notification events** for real-time status (battery, stacking progress, GoTo state, …)
+- **42 typed notification events** for real-time status (battery, stacking progress, GoTo state, …)
 - **Reactive device-state tracking** (battery, temperature, SD card, …)
 - **Dual ESM + CJS output** with full TypeScript declarations
 - **BLE package** for initial Wi-Fi setup over Bluetooth (Node.js)
