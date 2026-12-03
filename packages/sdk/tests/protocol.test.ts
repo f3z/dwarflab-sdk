@@ -12,6 +12,9 @@ import {
   decodeResponse,
   getRequestType,
   getResponseType,
+  registerCodec,
+  proto,
+  type ProtoType,
   BurstState,
   describeBurstState,
   isBurstActive,
@@ -310,5 +313,40 @@ describe('burst state enum', () => {
     expect(ShootingTech.BURST).toBe(3);
     expect(ShootingTech.STACKING).toBe(2);
     expect(ShootingTech.SINGLE_SHOT).toBe(1);
+  });
+});
+
+describe('registerCodec', () => {
+  // 14001 is not in the Command enum; it has no built-in codec.
+  const UNKNOWN_CMD = 14001;
+
+  it('sends an empty payload for an unregistered command', () => {
+    expect(getRequestType(UNKNOWN_CMD)).toBeUndefined();
+    expect(encodePayload(UNKNOWN_CMD, { id: 1 })).toEqual(new Uint8Array(0));
+  });
+
+  it('encodes and decodes for a command ID outside the Command enum', () => {
+    const { motor } = proto;
+    registerCodec(
+      UNKNOWN_CMD,
+      motor.ReqMotorGetPosition as ProtoType,
+      motor.ResMotorPosition as ProtoType,
+    );
+
+    const payload = encodePayload(UNKNOWN_CMD, { id: 2 });
+    expect(payload.length).toBeGreaterThan(0);
+    expect(motor.ReqMotorGetPosition.decode(payload).id).toBe(2);
+
+    const bytes = motor.ResMotorPosition.encode({ id: 2, code: 0, position: 12.5 }).finish();
+    expect(decodeResponse(UNKNOWN_CMD, bytes)).toMatchObject({ id: 2, code: 0, position: 12.5 });
+  });
+
+  it('keeps the existing request type when only a response is registered', () => {
+    const cmd = 14003;
+    const { motor } = proto;
+    registerCodec(cmd, motor.ReqMotorRunTo as ProtoType);
+    registerCodec(cmd, undefined, motor.ResMotor as ProtoType);
+    expect(getRequestType(cmd)).toBe(motor.ReqMotorRunTo);
+    expect(getResponseType(cmd)).toBe(motor.ResMotor);
   });
 });

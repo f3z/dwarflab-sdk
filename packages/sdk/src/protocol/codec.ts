@@ -1,7 +1,7 @@
 import { dwarflab } from '../generated/proto.js';
 import { Command } from './commands.js';
 
-type ProtoType = {
+export type ProtoType = {
   encode(message: unknown, writer?: unknown): { finish(): Uint8Array };
   decode(reader: Uint8Array, length?: number): unknown;
   create(properties?: unknown): unknown;
@@ -14,7 +14,7 @@ interface CodecEntry {
 
 const { camera, astro, base, system, rgb, motor, track, focus, panorama, task_center, param, voice, notify } = dwarflab;
 
-const CODEC_MAP: Partial<Record<Command, CodecEntry>> = {
+const CODEC_MAP: Partial<Record<number, CodecEntry>> = {
   // Camera Tele
   [Command.CAMERA_TELE_OPEN_CAMERA]: { req: camera.ReqOpenCamera as ProtoType, res: base.ComResponse as ProtoType },
   [Command.CAMERA_TELE_CLOSE_CAMERA]: { req: camera.ReqCloseCamera as ProtoType, res: base.ComResponse as ProtoType },
@@ -224,15 +224,31 @@ const CODEC_MAP: Partial<Record<Command, CodecEntry>> = {
   [Command.NOTIFY_BURST_STATE]: { res: notify.BurstState as ProtoType },
 };
 
-export function getRequestType(cmd: Command): ProtoType | undefined {
+/**
+ * Register (or replace) the request/response codec for a command ID.
+ *
+ * Lets callers outside the SDK add support for commands that are not in the
+ * built-in codec map or the `Command` enum (e.g. firmware commands discovered
+ * by probing). Omitted types keep any previously registered one; pass both to
+ * fully define the command.
+ */
+export function registerCodec(cmd: number, request?: ProtoType, response?: ProtoType): void {
+  const existing = CODEC_MAP[cmd];
+  CODEC_MAP[cmd] = {
+    req: request ?? existing?.req,
+    res: response ?? existing?.res,
+  };
+}
+
+export function getRequestType(cmd: number): ProtoType | undefined {
   return CODEC_MAP[cmd]?.req;
 }
 
-export function getResponseType(cmd: Command): ProtoType | undefined {
+export function getResponseType(cmd: number): ProtoType | undefined {
   return CODEC_MAP[cmd]?.res;
 }
 
-export function encodePayload(cmd: Command, params: Record<string, unknown>): Uint8Array {
+export function encodePayload(cmd: number, params: Record<string, unknown>): Uint8Array {
   const reqType = getRequestType(cmd);
   if (!reqType) {
     // Commands without proto definitions send an empty payload
@@ -242,7 +258,7 @@ export function encodePayload(cmd: Command, params: Record<string, unknown>): Ui
   return reqType.encode(message).finish();
 }
 
-export function decodeResponse(cmd: Command, data: Uint8Array): unknown {
+export function decodeResponse(cmd: number, data: Uint8Array): unknown {
   const resType = getResponseType(cmd);
   if (!resType) {
     // Return raw data for commands without proto definitions
