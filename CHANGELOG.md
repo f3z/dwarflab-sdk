@@ -10,6 +10,13 @@ together.
 
 ## [Unreleased]
 
+### Added
+
+- `registerCodec(cmd, request?, response?)` and `unregisterCodec(cmd)` to add or
+  remove request/response protobuf codecs for command IDs outside the built-in
+  map, plus the exported `ProtoType` type. `encodePayload`, `decodeResponse`,
+  `getRequestType` and `getResponseType` now accept any numeric command ID.
+
 ## [0.1.1] - 2026-05-31
 
 First release published through the automated, tokenless CI pipeline
