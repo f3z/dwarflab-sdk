@@ -2,11 +2,12 @@
 
 // Client
 export { DwarfClient } from './client.js';
-export type { DwarfClientOptions } from './client.js';
+export type { DwarfClientOptions, ConnectionChangeHandler, ConnectionInfo } from './client.js';
 
 // Transport
 export { WebSocketTransport } from './connection/websocket-transport.js';
 export type { WebSocketTransportOptions } from './connection/websocket-transport.js';
+export { CLOSE_CODE_DEVICE_OCCUPIED } from './connection/websocket-transport.js';
 export { HttpTransport } from './connection/http-transport.js';
 export type { HttpTransportOptions } from './connection/http-transport.js';
 

@@ -13,8 +13,27 @@ export interface WebSocketTransportOptions {
   reconnectDelay?: number;
   maxReconnectDelay?: number;
   requestTimeout?: number;
+  /**
+   * Opt-in keep-alive, matching the DWARF app and the community Python client:
+   * every `keepAliveIntervalMs` a WebSocket ping frame (when the socket
+   * implementation has `ping()`, e.g. `ws`) and the text message `"ping"` are
+   * sent, and if nothing at all (reply, notification, `"pong"`) has been
+   * received for 3 x that interval the socket is closed and the loss reported
+   * through the disconnect handler. Default: off (0 or undefined).
+   */
+  keepAliveIntervalMs?: number;
   logger?: Logger;
 }
+
+/** Why the link went down (or `{ code: 0, reason: '' }` for a link coming up). */
+export interface ConnectionInfo {
+  /** WebSocket close code. 4409 = the device is in use by another client; 1006 = lost without a close frame (keep-alive timeout). 0 for "up". */
+  code: number;
+  reason: string;
+}
+
+/** Close code the DWARF uses when another client (e.g. the official app) already holds the device (DEVICE_OCCUPIED). */
+export const CLOSE_CODE_DEVICE_OCCUPIED = 4409;
 
 type WebSocketConstructor = new (url: string) => WebSocketLike;
 
@@ -27,6 +46,10 @@ interface WebSocketLike {
   onmessage: ((ev: { data: unknown }) => void) | null;
   send(data: ArrayBufferLike | ArrayBufferView | string): void;
   close(code?: number, reason?: string): void;
+  /** Protocol-level ping frame: only the Node `ws` package has it (browsers cannot send one). */
+  ping?(): void;
+  /** Drop the socket without waiting for the close handshake (`ws`). */
+  terminate?(): void;
 }
 
 interface PendingRequest {
@@ -57,7 +80,11 @@ export class WebSocketTransport {
   private _destroyed = false;
   private onPacket: PacketHandler | null = null;
   private onConnect: (() => void) | null = null;
-  private onDisconnect: (() => void) | null = null;
+  private onDisconnect: ((info: ConnectionInfo) => void) | null = null;
+  private readonly keepAliveIntervalMs: number;
+  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  private lastMessageAt = 0;
+  private lastPingAt = 0;
 
   constructor(options: WebSocketTransportOptions) {
     this.host = options.host;
@@ -66,6 +93,8 @@ export class WebSocketTransport {
     this.reconnectDelay = options.reconnectDelay ?? 1000;
     this.maxReconnectDelay = options.maxReconnectDelay ?? 30000;
     this.requestTimeout = options.requestTimeout ?? 10000;
+    const ka = options.keepAliveIntervalMs;
+    this.keepAliveIntervalMs = ka !== undefined && Number.isFinite(ka) && ka > 0 ? ka : 0;
     this.logger = options.logger ?? new Logger();
     // The device binds to the first clientId it sees, so we keep one fixed
     // clientId per session (matches the official app's behavior).
@@ -95,7 +124,8 @@ export class WebSocketTransport {
     this.onConnect = handler;
   }
 
-  setDisconnectHandler(handler: () => void): void {
+  /** Called once each time an established link goes down (close frame, keep-alive timeout); not called by `disconnect()`. */
+  setDisconnectHandler(handler: (info: ConnectionInfo) => void): void {
     this.onDisconnect = handler;
   }
 
@@ -115,37 +145,36 @@ export class WebSocketTransport {
         return;
       }
 
-      this.ws.onopen = () => {
+      const ws = this.ws;
+      ws.onopen = () => {
         this.logger.info('Connected to', url);
         this._connected = true;
         this.reconnectAttempt = 0;
+        this.startKeepAlive();
         this.onConnect?.();
         resolve();
       };
 
-      this.ws.onclose = () => {
+      ws.onclose = (ev) => {
+        const code = (ev as { code?: unknown } | null)?.code;
+        const reason = (ev as { reason?: unknown } | null)?.reason;
+        const info: ConnectionInfo = {
+          code: typeof code === 'number' ? code : 1006,
+          reason: typeof reason === 'string' ? reason : '',
+        };
         const wasConnected = this._connected;
-        this._connected = false;
-        this.rejectAllPending(new Error('WebSocket closed'));
-
-        if (wasConnected) {
-          this.logger.info('Disconnected');
-          this.onDisconnect?.();
-        }
-
-        if (this.reconnect && !this._destroyed) {
-          this.scheduleReconnect();
-        }
+        this.linkDown(ws, info);
+        if (!wasConnected) reject(new Error(`WebSocket closed before it opened (code ${info.code})`));
       };
 
-      this.ws.onerror = (ev) => {
+      ws.onerror = (ev) => {
         this.logger.error('WebSocket error:', ev);
         if (!this._connected) {
           reject(new Error('WebSocket connection failed'));
         }
       };
 
-      this.ws.onmessage = (ev) => {
+      ws.onmessage = (ev) => {
         this.handleMessage(ev.data);
       };
     });
@@ -157,6 +186,7 @@ export class WebSocketTransport {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    this.stopKeepAlive();
     this.rejectAllPending(new Error('Transport disconnected'));
     if (this.ws) {
       this.ws.onopen = null;
@@ -167,6 +197,94 @@ export class WebSocketTransport {
       this.ws = null;
     }
     this._connected = false;
+  }
+
+  /**
+   * The socket `ws` is gone (the device or the network closed it, or the keep-alive gave up on it): mark the link
+   * down, fail the pending requests, report once, and schedule a reconnect if enabled. Idempotent per socket.
+   */
+  private linkDown(ws: WebSocketLike, info: ConnectionInfo): void {
+    if (this.ws !== ws) return;
+    const wasConnected = this._connected;
+    this._connected = false;
+    this.stopKeepAlive();
+    this.ws = null;
+    ws.onopen = null;
+    ws.onclose = null;
+    ws.onerror = null;
+    ws.onmessage = null;
+    this.rejectAllPending(new Error(`WebSocket closed (code ${info.code}${info.reason ? `: ${info.reason}` : ''})`));
+
+    if (wasConnected) {
+      this.logger.info(`Disconnected (code ${info.code}${info.reason ? `, ${info.reason}` : ''})`);
+      if (info.code === CLOSE_CODE_DEVICE_OCCUPIED) {
+        this.logger.warn('The device closed the connection with 4409 (DEVICE_OCCUPIED): another client, likely the DWARF app, is connected');
+      }
+      try {
+        this.onDisconnect?.(info);
+      } catch (err) {
+        this.logger.error('Disconnect handler error:', err);
+      }
+    }
+
+    if (this.reconnect && !this._destroyed) {
+      this.scheduleReconnect();
+    }
+  }
+
+  private startKeepAlive(): void {
+    this.stopKeepAlive();
+    const interval = this.keepAliveIntervalMs;
+    if (interval <= 0) return;
+    const now = Date.now();
+    this.lastMessageAt = now;
+    this.lastPingAt = now;
+    // One timer does both jobs; it ticks at most once a second so the dead-link check is not a whole interval late.
+    const tick = Math.min(interval, 1000);
+    this.keepAliveTimer = setInterval(() => this.keepAliveTick(), tick);
+    // Do not keep a Node process alive just for the keep-alive.
+    (this.keepAliveTimer as { unref?: () => void }).unref?.();
+  }
+
+  private stopKeepAlive(): void {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
+  }
+
+  private keepAliveTick(): void {
+    const ws = this.ws;
+    if (!ws || !this._connected) {
+      this.stopKeepAlive();
+      return;
+    }
+    const interval = this.keepAliveIntervalMs;
+    const now = Date.now();
+    const silentMs = now - this.lastMessageAt;
+    if (silentMs >= interval * 3) {
+      this.logger.error(`No message for ${silentMs}ms (keep-alive ${interval}ms x 3): treating the connection as dead`);
+      const info: ConnectionInfo = { code: 1006, reason: `keep-alive timeout: no message for ${Math.round(silentMs)}ms` };
+      this.linkDown(ws, info);
+      try {
+        // A dead radio link never completes the close handshake: drop the socket outright when we can.
+        if (typeof ws.terminate === 'function') ws.terminate();
+        else ws.close();
+      } catch {
+        // already gone
+      }
+      return;
+    }
+    if (now - this.lastPingAt >= interval) {
+      this.lastPingAt = now;
+      try {
+        // The Python client sends both: a ping frame (the device answers with a pong frame) and the text "ping" (answered with "pong").
+        if (typeof ws.ping === 'function') ws.ping();
+        ws.send('ping');
+      } catch (err) {
+        this.logger.warn('Keep-alive ping failed:', err);
+      }
+    }
   }
 
   nextClientId(): string {
@@ -252,6 +370,8 @@ export class WebSocketTransport {
   }
 
   private handleMessage(raw: unknown): void {
+    // Any message at all proves the link is alive (the device can be too busy to answer the ping itself).
+    this.lastMessageAt = Date.now();
     // Handle text messages (e.g. "pong" keepalive response)
     if (typeof raw === 'string') {
       this.logger.debug(`<< Text message: "${raw}"`);
