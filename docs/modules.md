@@ -268,7 +268,7 @@ Object tracking and sentry mode - 13 methods.
 
 | Method | Description |
 |--------|-------------|
-| `startTrack(x, y)` | Start tracking object at screen coordinates |
+| `startTrack(x, y, w, h, camId)` | Start tracking the object in the bounding box `(x, y, w, h)` (preview pixels) using camera `camId` |
 | `stopTrack()` | Stop tracking |
 | `startSentryMode(params?)` | Start automated sentry mode |
 | `stopSentryMode()` | Stop sentry mode |

@@ -16,6 +16,11 @@ together.
   remove request/response protobuf codecs for command IDs outside the built-in
   map, plus the exported `ProtoType` type. `encodePayload`, `decodeResponse`,
   `getRequestType` and `getResponseType` now accept any numeric command ID.
+### Changed
+
+- **Breaking:** `tracking.startTrack(x, y)` is now
+  `startTrack(x, y, w, h, camId)` and sends the full `ReqStartTrack` request
+  (bounding box and camera id) instead of dropping `w`, `h` and `cam_id`.
 
 ## [0.1.1] - 2026-05-31
 
