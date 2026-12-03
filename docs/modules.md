@@ -273,10 +273,10 @@ Object tracking and sentry mode - 13 methods.
 | `startSentryMode(params?)` | Start automated sentry mode |
 | `stopSentryMode()` | Stop sentry mode |
 | `startMot(params?)` | Start motion tracking |
-| `trackOne(x, y)` | Track one specific target |
+| `trackOne(id)` | Track one object of the multi-object-tracking set, by its object `id` |
 | `startUfoTrack()` | Start UFO/satellite tracking mode |
 | `stopUfoTrack()` | Stop UFO tracking |
-| `wideTrackOne(x, y)` | Track target on wide camera |
+| `wideTrackOne(id)` | Wide-camera variant of `trackOne` (object `id`) |
 | `switchMainPreview(cameraType)` | Switch main preview between cameras |
 | `setUfoHandAutoMode(mode)` | Set UFO tracking auto/manual mode |
 | `selectSentryScene(scene)` | Select sentry detection scene |

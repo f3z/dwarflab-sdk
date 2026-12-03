@@ -21,6 +21,13 @@ together.
 - **Breaking:** `tracking.startTrack(x, y)` is now
   `startTrack(x, y, w, h, camId)` and sends the full `ReqStartTrack` request
   (bounding box and camera id) instead of dropping `w`, `h` and `cam_id`.
+### Fixed
+
+- **Breaking:** `tracking.trackOne(x, y)` and `tracking.wideTrackOne(x, y)` are
+  now `trackOne(id)` / `wideTrackOne(id)`. The device expects a multi-object
+  tracking object id (`ReqMOTTrackOne`), not coordinates; the old calls sent an
+  empty payload. `MOT_TRACK_ONE` and `MOT_WIDE_TRACK_ONE` now have registered
+  request codecs.
 
 ## [0.1.1] - 2026-05-31
 
