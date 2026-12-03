@@ -17,7 +17,8 @@ export { MessageType } from './protocol/message-types.js';
 export { ErrorCode, getErrorMessage } from './protocol/error-codes.js';
 export { encodePacket, decodePacket, createRequestPacket } from './protocol/packet.js';
 export type { Packet, PacketHeader } from './protocol/packet.js';
-export { encodePayload, decodeResponse, getRequestType, getResponseType } from './protocol/codec.js';
+export { encodePayload, decodeResponse, getRequestType, getResponseType, registerCodec } from './protocol/codec.js';
+export type { ProtoType } from './protocol/codec.js';
 
 // State & Enums
 export {
