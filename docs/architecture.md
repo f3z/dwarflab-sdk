@@ -53,7 +53,7 @@ packages/sdk/src/
 │   └── firmware.ts
 ├── notifications/
 │   ├── emitter.ts            Typed notification event emitter
-│   └── types.ts              38 notification event definitions
+│   └── types.ts              42 notification event definitions
 ├── state/
 │   ├── device-state.ts       Reactive device state tracker
 │   └── enums.ts              DeviceType, CaptureState, MotorState, etc.

@@ -141,7 +141,7 @@ dwarf.on(Command.NOTIFY_STATE_ASTRO_GOTO, (packet, decoded) => {
 });
 ```
 
-38 notification event types are available. See the [notifications docs](../../docs/notifications.md) for the full list.
+42 notification event types are available. See the [notifications docs](../../docs/notifications.md) for the full list.
 
 ## Advanced: Raw Protocol Access
 
