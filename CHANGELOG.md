@@ -10,6 +10,12 @@ together.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `tracking.startTrack(x, y)` is now
+  `startTrack(x, y, w, h, camId)` and sends the full `ReqStartTrack` request
+  (bounding box and camera id) instead of dropping `w`, `h` and `cam_id`.
+
 ## [0.1.1] - 2026-05-31
 
 First release published through the automated, tokenless CI pipeline

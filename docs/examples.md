@@ -290,8 +290,8 @@ dwarf.on(Command.NOTIFY_ASTRO_AUTO_FOCUS_STATE, (packet, decoded) => {
 ```typescript
 import { Command } from '@alikh/dwarflab-sdk';
 
-// Start tracking at screen coordinates
-await dwarf.tracking.startTrack(500, 400);
+// Start tracking the object in a bounding box (x, y, w, h) on camera camId
+await dwarf.tracking.startTrack(500, 400, 80, 60, 1);
 
 // Stop tracking
 await dwarf.tracking.stopTrack();
