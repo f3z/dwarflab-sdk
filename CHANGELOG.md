@@ -10,6 +10,14 @@ together.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** `tracking.trackOne(x, y)` and `tracking.wideTrackOne(x, y)` are
+  now `trackOne(id)` / `wideTrackOne(id)`. The device expects a multi-object
+  tracking object id (`ReqMOTTrackOne`), not coordinates; the old calls sent an
+  empty payload. `MOT_TRACK_ONE` and `MOT_WIDE_TRACK_ONE` now have registered
+  request codecs.
+
 ## [0.1.1] - 2026-05-31
 
 First release published through the automated, tokenless CI pipeline
