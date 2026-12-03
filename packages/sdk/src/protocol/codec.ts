@@ -214,6 +214,14 @@ const CODEC_MAP: Partial<Record<Command, CodecEntry>> = {
   [Command.NOTIFY_ASTRO_AUTO_FOCUS_STATE]: { res: notify.AstroAutoFocusState as ProtoType },
   [Command.NOTIFY_SKY_TARGET_FINDER_STATE]: { res: notify.SkyTargetFinderState as ProtoType },
 
+  // Tracking result notifications. Single-target results carry one TrackResult
+  // (x, y, w, h, id); the multi-object (MOT) ones carry a list of them.
+  [Command.NOTIFY_TRACK_RESULT]: { res: notify.TrackResult as ProtoType },
+  [Command.NOTIFY_SENTRY_MODE_TRACK_RESULT]: { res: notify.TrackResult as ProtoType },
+  [Command.NOTIFY_MULTI_TRACK_RESULT]: { res: notify.MultiTrackResult as ProtoType },
+  [Command.NOTIFY_WIDE_MULTI_TRACK_RESULT]: { res: notify.MultiTrackResult as ProtoType },
+  [Command.NOTIFY_WIDE_TRACK_RESULT]: { res: notify.TrackResult as ProtoType },
+
   // Burst photography notifications. The tele/wide variants (15218/15220)
   // and the general one (15285) all carry the same BurstProgress shape
   // (totalCount, completedCount, cameraType). 15274 is the per-job
