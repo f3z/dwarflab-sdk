@@ -250,6 +250,14 @@ export function registerCodec(cmd: number, request?: ProtoType, response?: Proto
   };
 }
 
+/**
+ * Remove any codec registered for a command ID (built-in or custom).
+ * Mainly useful for restoring state after a temporary `registerCodec`.
+ */
+export function unregisterCodec(cmd: number): void {
+  delete CODEC_MAP[cmd];
+}
+
 export function getRequestType(cmd: number): ProtoType | undefined {
   return CODEC_MAP[cmd]?.req;
 }

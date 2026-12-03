@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
   ModuleId,
   cmdToModule,
@@ -13,6 +13,7 @@ import {
   getRequestType,
   getResponseType,
   registerCodec,
+  unregisterCodec,
   proto,
   type ProtoType,
   BurstState,
@@ -319,6 +320,13 @@ describe('burst state enum', () => {
 describe('registerCodec', () => {
   // 14001 is not in the Command enum; it has no built-in codec.
   const UNKNOWN_CMD = 14001;
+  const PARTIAL_CMD = 14003;
+
+  // registerCodec mutates module-global state; restore it after each test.
+  afterEach(() => {
+    unregisterCodec(UNKNOWN_CMD);
+    unregisterCodec(PARTIAL_CMD);
+  });
 
   it('sends an empty payload for an unregistered command', () => {
     expect(getRequestType(UNKNOWN_CMD)).toBeUndefined();
@@ -342,11 +350,17 @@ describe('registerCodec', () => {
   });
 
   it('keeps the existing request type when only a response is registered', () => {
-    const cmd = 14003;
+    const cmd = PARTIAL_CMD;
     const { motor } = proto;
     registerCodec(cmd, motor.ReqMotorRunTo as ProtoType);
     registerCodec(cmd, undefined, motor.ResMotor as ProtoType);
     expect(getRequestType(cmd)).toBe(motor.ReqMotorRunTo);
     expect(getResponseType(cmd)).toBe(motor.ResMotor);
+  });
+
+  it('unregisterCodec removes a registration', () => {
+    registerCodec(UNKNOWN_CMD, proto.motor.ReqMotorGetPosition as ProtoType);
+    unregisterCodec(UNKNOWN_CMD);
+    expect(getRequestType(UNKNOWN_CMD)).toBeUndefined();
   });
 });

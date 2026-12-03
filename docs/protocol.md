@@ -107,6 +107,33 @@ const decoded = decodeResponse(Command.ASTRO_START_CALIBRATION, responseData);
 // Uses: dwarflab.base.ComResponse.decode(...)
 ```
 
+### Registering Custom Codecs
+
+Commands that are not in the built-in registry (for example firmware commands
+found by probing) send an empty payload and return raw bytes. Use `registerCodec`
+to teach the codec about them. Command IDs are plain numbers, so IDs outside the
+`Command` enum work too:
+
+```typescript
+import { registerCodec, unregisterCodec, encodePayload, proto } from '@alikh/dwarflab-sdk';
+import type { ProtoType } from '@alikh/dwarflab-sdk';
+
+const { motor } = proto;
+registerCodec(
+  14001,                                // any command ID
+  motor.ReqMotorGetPosition as ProtoType, // request type (optional)
+  motor.ResMotorPosition as ProtoType,    // response type (optional)
+);
+
+const payload = encodePayload(14001, { id: 2 });
+```
+
+Omitted types keep any previously registered one. The registry is global to the
+module; `unregisterCodec(cmd)` removes a registration (built-in ones included).
+`ProtoType` is the structural type (`encode` / `decode` / `create`) that
+protobufjs-generated message classes satisfy; cast generated classes with
+`as ProtoType`.
+
 ### Common Response Types
 
 Most commands return `ComResponse`:
