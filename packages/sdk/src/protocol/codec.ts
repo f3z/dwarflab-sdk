@@ -148,6 +148,8 @@ const CODEC_MAP: Partial<Record<number, CodecEntry>> = {
   [Command.SENTRY_MODE_START]: { req: track.ReqStartSentryMode as ProtoType, res: base.ComResponse as ProtoType },
   [Command.SENTRY_MODE_STOP]: { req: track.ReqStopSentryMode as ProtoType, res: base.ComResponse as ProtoType },
   [Command.TRACK_START_CLICK]: { req: track.ReqStartTrackClick as ProtoType, res: base.ComResponse as ProtoType },
+  [Command.MOT_TRACK_ONE]: { req: track.ReqMOTTrackOne as ProtoType, res: base.ComResponse as ProtoType },
+  [Command.MOT_WIDE_TRACK_ONE]: { req: track.ReqMOTTrackOne as ProtoType, res: base.ComResponse as ProtoType },
 
   // Focus
   [Command.FOCUS_AUTO_FOCUS]: { req: focus.ReqNormalAutoFocus as ProtoType, res: base.ComResponse as ProtoType },

@@ -32,8 +32,9 @@ export class TrackingModule {
     return this.client.sendCommand(Command.MOT_START, params);
   }
 
-  trackOne(x: number, y: number): Promise<unknown> {
-    return this.client.sendCommand(Command.MOT_TRACK_ONE, { x, y });
+  /** Track a single object of a multi-object-tracking set, by its object id. */
+  trackOne(id: number): Promise<unknown> {
+    return this.client.sendCommand(Command.MOT_TRACK_ONE, { id });
   }
 
   startUfoTrack(): Promise<unknown> {
@@ -44,8 +45,9 @@ export class TrackingModule {
     return this.client.sendCommand(Command.UFOTRACK_MODE_STOP);
   }
 
-  wideTrackOne(x: number, y: number): Promise<unknown> {
-    return this.client.sendCommand(Command.MOT_WIDE_TRACK_ONE, { x, y });
+  /** Wide-camera variant of {@link trackOne}. */
+  wideTrackOne(id: number): Promise<unknown> {
+    return this.client.sendCommand(Command.MOT_WIDE_TRACK_ONE, { id });
   }
 
   switchMainPreview(cameraType: number): Promise<unknown> {

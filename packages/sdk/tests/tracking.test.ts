@@ -25,3 +25,21 @@ describe('TrackingModule.startTrack', () => {
     expect(req).toMatchObject({ x: 10, y: 20, w: 30, h: 40, camId: 1 });
   });
 });
+
+describe('TrackingModule.trackOne', () => {
+  it('sends the MOT object id', async () => {
+    const { sent, tracking } = setup();
+    await tracking.trackOne(7);
+
+    expect(sent[0].cmd).toBe(Command.MOT_TRACK_ONE);
+    expect(proto.track.ReqMOTTrackOne.decode(sent[0].payload).id).toBe(7);
+  });
+
+  it('sends the MOT object id for the wide camera', async () => {
+    const { sent, tracking } = setup();
+    await tracking.wideTrackOne(3);
+
+    expect(sent[0].cmd).toBe(Command.MOT_WIDE_TRACK_ONE);
+    expect(proto.track.ReqMOTTrackOne.decode(sent[0].payload).id).toBe(3);
+  });
+});
