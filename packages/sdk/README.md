@@ -86,9 +86,42 @@ interface DwarfClientOptions {
   reconnectDelay?: number; // Initial reconnect delay ms (default: 1000)
   maxReconnectDelay?: number; // Max backoff delay ms (default: 30000)
   requestTimeout?: number; // Command timeout ms (default: 10000)
+  keepAliveIntervalMs?: number; // Opt-in keep-alive: ping every N ms, dead after 3N ms of silence (default: off)
   logLevel?: LogLevel;    // 'debug' | 'info' | 'warn' | 'error' (default: 'warn')
 }
 ```
+
+## Connection events and keep-alive
+
+`dwarf.onConnectionChange(handler)` reports the WebSocket link going up and down and returns an
+unsubscribe function. `up` is `true` each time the socket opens (automatic reconnects included) and
+`false` when an established link is lost; `info` carries the WebSocket close code and reason (for an
+up event it is `{ code: 0, reason: '' }`). A deliberate `disconnect()` fires nothing.
+
+```typescript
+import { CLOSE_CODE_DEVICE_OCCUPIED } from '@alikh/dwarflab-sdk';
+
+const off = dwarf.onConnectionChange((up, info) => {
+  if (up) return console.log('link up');
+  if (info.code === CLOSE_CODE_DEVICE_OCCUPIED) {
+    console.log('device is in use by another client (close the DWARF app)');
+  } else {
+    console.log(`link lost: ${info.code} ${info.reason}`);
+  }
+});
+```
+
+Close code **4409** (`CLOSE_CODE_DEVICE_OCCUPIED`, reason `DEVICE_OCCUPIED`) is how the device refuses a
+second client (typically the official DWARF app already connected), as seen by the community Python
+client. It arrives right after the socket opens, so `connect()` itself can still resolve: listen for the
+event rather than relying on `connect()` rejecting.
+
+Set `keepAliveIntervalMs` (the Python client uses 5000) to turn on the keep-alive, which is **off by
+default**. Every interval the SDK sends a WebSocket ping frame (Node `ws` only; a browser cannot send one)
+and the text message `"ping"`. Any message at all from the device (a reply, a notification, `"pong"`)
+counts as proof of life; if nothing arrives for 3 x the interval the SDK closes the socket and reports the
+loss as a down event with code `1006` and a reason starting `keep-alive timeout` (and reconnects, if
+`reconnect` is on).
 
 ## WebSocket Modules
 

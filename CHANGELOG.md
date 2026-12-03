@@ -21,6 +21,18 @@ together.
   `wideMultiTrackResult` (15251) and `wideTrackResult` (15252). The existing
   `trackResult` (15225) event is now decoded too. Single-target events decode to
   `{ x, y, w, h, id }`, multi-object events to `{ results: [...] }`.
+- `client.onConnectionChange((up, info) => ...)`, returning an unsubscribe
+  function: reports the WebSocket link coming up and going down, with the close
+  `{ code, reason }` (the transport's connect/disconnect handlers were never
+  wired to anything). Close code 4409 (`CLOSE_CODE_DEVICE_OCCUPIED`) means the
+  device is in use by another client. Pending requests that fail because the
+  socket closed now say the close code. `connect()` rejects if the socket closes
+  before it opens.
+- Opt-in keep-alive, `keepAliveIntervalMs` (off by default, so nothing changes
+  unless set): a WebSocket ping frame (Node `ws`) and the text `"ping"` every
+  interval, and if no message at all arrives for 3 x the interval the socket is
+  closed and reported (close code 1006, reason `keep-alive timeout ...`), as
+  the community Python client does with 5 s.
 
 ### Changed
 

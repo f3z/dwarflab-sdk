@@ -1,5 +1,5 @@
 import { DeviceType } from './state/enums.js';
-import { WebSocketTransport, type PacketHandler } from './connection/websocket-transport.js';
+import { WebSocketTransport, type ConnectionInfo, type PacketHandler } from './connection/websocket-transport.js';
 import { HttpTransport } from './connection/http-transport.js';
 import { Logger, type LogLevel } from './utils/logger.js';
 import { Command } from './protocol/commands.js';
@@ -31,10 +31,21 @@ export interface DwarfClientOptions {
   reconnectDelay?: number;
   maxReconnectDelay?: number;
   requestTimeout?: number;
+  /**
+   * Opt-in keep-alive, like the DWARF app and the community Python client: every this many ms a WebSocket ping
+   * frame (Node `ws` only) and the text message `"ping"` are sent; if no message at all arrives for 3 x this
+   * interval the socket is closed and `onConnectionChange` reports it. Default: off. 5000 matches the Python client.
+   */
+  keepAliveIntervalMs?: number;
   logLevel?: LogLevel;
 }
 
 type EventHandler = (packet: Packet, decoded: unknown) => void;
+
+export type { ConnectionInfo };
+
+/** Called when the WebSocket link comes up (`up` true, `info` is `{ code: 0, reason: '' }`) or goes down (`up` false, `info` carries the close code and reason). */
+export type ConnectionChangeHandler = (up: boolean, info: ConnectionInfo) => void;
 
 export class DwarfClient {
   readonly host: string;
@@ -64,6 +75,7 @@ export class DwarfClient {
   private readonly notificationHandlers = new Map<number, Set<EventHandler>>();
   private readonly responseHandlers = new Map<number, Set<EventHandler>>();
   private readonly anyNotificationHandlers = new Set<EventHandler>();
+  private readonly connectionHandlers = new Set<ConnectionChangeHandler>();
 
   constructor(options: DwarfClientOptions) {
     this.host = options.host;
@@ -79,6 +91,7 @@ export class DwarfClient {
       reconnectDelay: options.reconnectDelay,
       maxReconnectDelay: options.maxReconnectDelay,
       requestTimeout: options.requestTimeout,
+      keepAliveIntervalMs: options.keepAliveIntervalMs,
       logger: this.logger,
     });
 
@@ -89,6 +102,8 @@ export class DwarfClient {
     });
 
     this.ws.setPacketHandler(this.handlePacket.bind(this));
+    this.ws.setConnectHandler(() => this.emitConnectionChange(true, { code: 0, reason: '' }));
+    this.ws.setDisconnectHandler((info) => this.emitConnectionChange(false, info));
 
     // Initialize HTTP APIs
     this.device = new DeviceHttpApi(this.http);
@@ -163,6 +178,28 @@ export class DwarfClient {
     }
     handlers.add(handler);
     return () => handlers!.delete(handler);
+  }
+
+  /**
+   * Subscribe to the link going up and down. Fires with `up = true` each time the socket opens (including automatic
+   * reconnects) and with `up = false` when an established link is lost: the device closed it (`info.code` is the
+   * WebSocket close code; 4409 means another client, typically the DWARF app, is using the device), or the
+   * keep-alive (`keepAliveIntervalMs`) found it silent (code 1006). A deliberate `disconnect()` fires nothing.
+   * Returns the unsubscribe function.
+   */
+  onConnectionChange(handler: ConnectionChangeHandler): () => void {
+    this.connectionHandlers.add(handler);
+    return () => this.connectionHandlers.delete(handler);
+  }
+
+  private emitConnectionChange(up: boolean, info: ConnectionInfo): void {
+    for (const handler of [...this.connectionHandlers]) {
+      try {
+        handler(up, info);
+      } catch (err) {
+        this.logger.error('Connection handler error:', err);
+      }
+    }
   }
 
   private handlePacket: PacketHandler = (packet, decoded) => {

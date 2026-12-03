@@ -22,7 +22,7 @@ packages/sdk/src/
 ├── index.ts                  Barrel export
 ├── client.ts                 DwarfClient - main entry point
 ├── connection/
-│   ├── websocket-transport.ts   WebSocket with reconnect + request correlation
+│   ├── websocket-transport.ts   WebSocket with reconnect, opt-in keep-alive, link events + request correlation
 │   └── http-transport.ts        HTTP fetch wrapper
 ├── protocol/
 │   ├── packet.ts             WsPacket binary encode/decode

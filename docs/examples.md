@@ -51,7 +51,13 @@ const dwarf = new DwarfClient({
   reconnectDelay: 2000,
   maxReconnectDelay: 60000,
   requestTimeout: 15000,
+  keepAliveIntervalMs: 5000, // optional: ping every 5 s, dead after 15 s of silence
   logLevel: 'debug',
+});
+
+// Know when the link drops (close code 4409 = another client, e.g. the DWARF app, holds the device)
+const off = dwarf.onConnectionChange((up, info) => {
+  console.log(up ? 'link up' : `link down: ${info.code} ${info.reason}`);
 });
 ```
 
