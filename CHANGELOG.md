@@ -10,6 +10,14 @@ together.
 
 ## [Unreleased]
 
+### Added
+
+- Decoders and typed notification events for the tracking results:
+  `sentryModeTrackResult` (15232), `multiTrackResult` (15238),
+  `wideMultiTrackResult` (15251) and `wideTrackResult` (15252). The existing
+  `trackResult` (15225) event is now decoded too. Single-target events decode to
+  `{ x, y, w, h, id }`, multi-object events to `{ results: [...] }`.
+
 ## [0.1.1] - 2026-05-31
 
 First release published through the automated, tokenless CI pipeline
