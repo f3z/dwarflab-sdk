@@ -18,6 +18,10 @@ export interface NotificationEvents {
   powerIndState: { cmd: typeof Command.NOTIFY_POWER_IND_STATE };
   hostSlaveMode: { cmd: typeof Command.NOTIFY_WS_HOST_SLAVE_MODE };
   trackResult: { cmd: typeof Command.NOTIFY_TRACK_RESULT };
+  sentryModeTrackResult: { cmd: typeof Command.NOTIFY_SENTRY_MODE_TRACK_RESULT };
+  multiTrackResult: { cmd: typeof Command.NOTIFY_MULTI_TRACK_RESULT };
+  wideMultiTrackResult: { cmd: typeof Command.NOTIFY_WIDE_MULTI_TRACK_RESULT };
+  wideTrackResult: { cmd: typeof Command.NOTIFY_WIDE_TRACK_RESULT };
   cpuMode: { cmd: typeof Command.NOTIFY_CPU_MODE };
   powerOff: { cmd: typeof Command.NOTIFY_POWER_OFF };
   sentryModeState: { cmd: typeof Command.NOTIFY_SENTRY_MODE_STATE };
@@ -59,6 +63,10 @@ export const NOTIFICATION_CMD_TO_EVENT: Partial<Record<number, keyof Notificatio
   [Command.NOTIFY_POWER_IND_STATE]: 'powerIndState',
   [Command.NOTIFY_WS_HOST_SLAVE_MODE]: 'hostSlaveMode',
   [Command.NOTIFY_TRACK_RESULT]: 'trackResult',
+  [Command.NOTIFY_SENTRY_MODE_TRACK_RESULT]: 'sentryModeTrackResult',
+  [Command.NOTIFY_MULTI_TRACK_RESULT]: 'multiTrackResult',
+  [Command.NOTIFY_WIDE_MULTI_TRACK_RESULT]: 'wideMultiTrackResult',
+  [Command.NOTIFY_WIDE_TRACK_RESULT]: 'wideTrackResult',
   [Command.NOTIFY_CPU_MODE]: 'cpuMode',
   [Command.NOTIFY_POWER_OFF]: 'powerOff',
   [Command.NOTIFY_SENTRY_MODE_STATE]: 'sentryModeState',
