@@ -4,8 +4,16 @@ import type { DwarfClient } from '../client.js';
 export class TrackingModule {
   constructor(private readonly client: DwarfClient) {}
 
-  startTrack(x: number, y: number): Promise<unknown> {
-    return this.client.sendCommand(Command.TRACK_START_TRACK, { x, y });
+  /**
+   * Start tracking the object inside the given bounding box.
+   * @param x left edge of the box in preview pixels
+   * @param y top edge of the box in preview pixels
+   * @param w box width
+   * @param h box height
+   * @param camId camera to track with (see ReqStartTrack.cam_id)
+   */
+  startTrack(x: number, y: number, w: number, h: number, camId: number): Promise<unknown> {
+    return this.client.sendCommand(Command.TRACK_START_TRACK, { x, y, w, h, camId });
   }
 
   stopTrack(): Promise<unknown> {
