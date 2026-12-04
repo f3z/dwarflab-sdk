@@ -10,6 +10,14 @@ together.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tracking.setUfoHandAutoMode(mode)` sent an empty payload (there was no codec
+  for `UFO_HAND_AUTO_MODE`), so the mode never reached the device. The replies
+  to `startUfoTrack`, `stopUfoTrack` and `setUfoHandAutoMode` came back as raw
+  bytes, so device errors such as `UFOTRACK_MODE_FAILED` were not reported.
+  Codecs are now registered for 14806, 14807 and 14810.
+
 ## [0.1.1] - 2026-05-31
 
 First release published through the automated, tokenless CI pipeline
