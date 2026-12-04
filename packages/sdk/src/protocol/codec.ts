@@ -145,6 +145,11 @@ const CODEC_MAP: Partial<Record<number, CodecEntry>> = {
   // Track
   [Command.TRACK_START_TRACK]: { req: track.ReqStartTrack as ProtoType, res: base.ComResponse as ProtoType },
   [Command.TRACK_STOP_TRACK]: { req: track.ReqStopTrack as ProtoType, res: base.ComResponse as ProtoType },
+  // UFO tracking: start/stop carry no request message; the replies are ComResponse (so device errors such as
+  // UFOTRACK_MODE_FAILED reject instead of resolving to raw bytes).
+  [Command.UFOTRACK_MODE_START]: { res: base.ComResponse as ProtoType },
+  [Command.UFOTRACK_MODE_STOP]: { res: base.ComResponse as ProtoType },
+  [Command.UFO_HAND_AUTO_MODE]: { req: track.ReqUFOAutoHandMode as ProtoType, res: base.ComResponse as ProtoType },
   [Command.SENTRY_MODE_START]: { req: track.ReqStartSentryMode as ProtoType, res: base.ComResponse as ProtoType },
   [Command.SENTRY_MODE_STOP]: { req: track.ReqStopSentryMode as ProtoType, res: base.ComResponse as ProtoType },
   [Command.TRACK_START_CLICK]: { req: track.ReqStartTrackClick as ProtoType, res: base.ComResponse as ProtoType },
